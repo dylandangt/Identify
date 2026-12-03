@@ -1,10 +1,9 @@
-
-import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useMusic } from '../../context/MusicContext';
-import { colors, spacing } from '../../theme/theme';
+import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useMusic } from "../../context/MusicContext";
+import { colors, spacing } from "../../theme/theme";
 
 export default function LibraryScreen() {
   const insets = useSafeAreaInsets();
@@ -16,7 +15,11 @@ export default function LibraryScreen() {
         <Text style={styles.heading}>Your Library</Text>
 
         <Pressable style={styles.signout}>
-          <Ionicons name="log-out-outline" size={14} color={colors.textPrimary} />
+          <Ionicons
+            name="log-out-outline"
+            size={14}
+            color={colors.textPrimary}
+          />
           <Text style={styles.signoutText}>Sign Out</Text>
         </Pressable>
       </View>
@@ -26,18 +29,17 @@ export default function LibraryScreen() {
           contentContainerStyle={styles.list}
           showsVerticalScrollIndicator={false}
         >
-          {playlists.map(p => (
+          {playlists.map((p) => (
             <Pressable
               key={p.id}
               style={styles.item}
               onPress={() =>
                 router.push({
-                  pathname: '/playlist/[id]',
+                  pathname: "/playlist/[id]",
                   params: { id: p.id },
                 })
               }
             >
-
               <View style={styles.copy}>
                 <Text style={styles.name}>{p.name}</Text>
                 <Text style={styles.meta}>
@@ -50,7 +52,11 @@ export default function LibraryScreen() {
       ) : (
         <View style={styles.empty}>
           <View style={styles.emptyIcon}>
-            <Ionicons name="library-outline" size={30} color={colors.textSecondary} />
+            <Ionicons
+              name="library-outline"
+              size={30}
+              color={colors.textSecondary}
+            />
           </View>
 
           <Text style={styles.emptyTitle}>No playlists yet</Text>
@@ -61,7 +67,7 @@ export default function LibraryScreen() {
 
           <Pressable
             style={styles.button}
-            onPress={() => router.push('/(tabs)/create')}
+            onPress={() => router.push("/(tabs)/create")}
           >
             <Text style={styles.buttonText}>Create a Playlist</Text>
           </Pressable>
@@ -80,22 +86,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
     paddingBottom: spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   heading: {
     color: colors.textPrimary,
     fontSize: 23,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   signout: {
-    backgroundColor: '#2A1A12',
+    backgroundColor: "#2A1A12",
     borderRadius: 20,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 5,
   },
   signoutText: {
@@ -109,8 +115,8 @@ const styles = StyleSheet.create({
   item: {
     paddingHorizontal: spacing.lg,
     paddingVertical: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: spacing.md,
   },
   copy: {
@@ -119,7 +125,7 @@ const styles = StyleSheet.create({
   name: {
     color: colors.textPrimary,
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   meta: {
     color: colors.textSecondary,
@@ -127,8 +133,8 @@ const styles = StyleSheet.create({
   },
   empty: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     paddingHorizontal: 38,
     paddingBottom: 70,
   },
@@ -136,21 +142,21 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 30,
-    backgroundColor: '#2A1A12',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: "#2A1A12",
+    alignItems: "center",
+    justifyContent: "center",
     marginBottom: 16,
   },
   emptyTitle: {
     color: colors.textPrimary,
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: "700",
     marginBottom: 6,
   },
   emptyText: {
     color: colors.textSecondary,
     fontSize: 13,
-    textAlign: 'center',
+    textAlign: "center",
     lineHeight: 19,
     marginBottom: 22,
   },
@@ -161,8 +167,8 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
   },
   buttonText: {
-    color: '#170E09',
-    fontWeight: '700',
+    color: "#170E09",
+    fontWeight: "700",
     fontSize: 14,
   },
 });
