@@ -1,16 +1,21 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
 import { colors, fonts, radius, sizes, spacing } from "../theme/theme";
 
 type Props = {
   type: string; // "Single", "Album", "Playlist"
   title: string;
   artist: string;
+  cover?: number;
 };
 
-export default function SongCover({ type, title, artist }: Props) {
+export default function SongCover({ type, title, artist, cover }: Props) {
   return (
     <View style={styles.container}>
-      <View style={styles.art} />
+      {cover ? (
+        <Image source={cover} style={styles.art} />
+      ) : (
+        <View style={styles.art} />
+      )}
       <Text style={styles.type} numberOfLines={1}>
         {type}
       </Text>
@@ -23,7 +28,6 @@ export default function SongCover({ type, title, artist }: Props) {
     </View>
   );
 }
-
 const styles = StyleSheet.create({
   container: {
     width: sizes.cover,
