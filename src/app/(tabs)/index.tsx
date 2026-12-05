@@ -2,9 +2,22 @@ import { ScrollView, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import SectionTitle from "../../components/SectionTitle";
 import SongCover from "../../components/SongCover";
+import { ALBUMS, SONGS } from "../../data/music";
+import useStoredState from "../../hooks/useStoredState";
 import { colors, spacing } from "../../theme/theme";
 
 export default function HomeScreen() {
+  // last song played on phone
+  const { value: lastSongId } = useStoredState<string | null>(
+    "lastSongId",
+    null,
+  );
+
+  const lastSong = SONGS.find((song) => song.id === lastSongId);
+
+  // albums  and singles by the same artist as the last song played
+  const moreLike = ALBUMS.filter((album) => album.artist === lastSong?.artist);
+
   return (
     <SafeAreaView edges={["top"]} style={styles.container}>
       <ScrollView
@@ -17,45 +30,41 @@ export default function HomeScreen() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.row}
         >
-          <SongCover type="Single" title="hotel room" artist="trndytrndy" />
-          <SongCover
-            type="Album"
-            title="Regardless"
-            artist="Portraits Of Tracy"
-          />
-          <SongCover
-            type="Album"
-            title="mini mix vol. 3"
-            artist="Magdalena Bay"
-          />
+          {ALBUMS.map((album) => (
+            <SongCover
+              key={album.id}
+              type={album.type}
+              title={album.title}
+              artist={album.artist}
+              cover={album.cover}
+            />
+          ))}
         </ScrollView>
 
-        <SectionTitle
-          eyebrow="More like"
-          title="Portraits Of Tracy"
-          showAvatar
-        />
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.row}
-        >
-          <SongCover
-            type="Playlist"
-            title="Portraits Of Tracy"
-            artist="Placeholder Text"
-          />
-          <SongCover
-            type="Single"
-            title="eat the pavement"
-            artist="Placeholder Text"
-          />
-          <SongCover
-            type="Album"
-            title="Placeholder Text"
-            artist="Placeholder Text"
-          />
-        </ScrollView>
+        {lastSong ? (
+          <>
+            <SectionTitle
+              eyebrow="More like"
+              title={lastSong.artist}
+              showAvatar
+            />
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.row}
+            >
+              {moreLike.map((album) => (
+                <SongCover
+                  key={album.id}
+                  type={album.type}
+                  title={album.title}
+                  artist={album.artist}
+                  cover={album.cover}
+                />
+              ))}
+            </ScrollView>
+          </>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
