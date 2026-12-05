@@ -8,7 +8,7 @@ const useStoredState = <T>(key: string, initial: T) => {
   const [value, setValue] = useState<T>(initial);
   const [loading, setLoading] = useState(true);
 
-  (useEffect(() => {
+  useEffect(() => {
     const load = async () => {
       try {
         const saved = await AsyncStorage.getItem(key);
@@ -18,8 +18,7 @@ const useStoredState = <T>(key: string, initial: T) => {
       }
     };
     load();
-  }),
-    [key]);
+  }, [key]);
 
   const save = async (next: T) => {
     setValue(next);
