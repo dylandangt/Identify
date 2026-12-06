@@ -1,22 +1,94 @@
-import { ScrollView, StyleSheet } from "react-native";
+import { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import SectionTitle from "../../components/SectionTitle";
 import SongCover from "../../components/SongCover";
-import { ALBUMS, SONGS } from "../../data/music";
 import useStoredState from "../../hooks/useStoredState";
+import {
+  getRecommendedSongs,
+  getSongsByArtist,
+  getSongsByIds,
+  Song,
+} from "../../lib/jamendo";
 import { colors, spacing } from "../../theme/theme";
 
 export default function HomeScreen() {
-  // last song played on phone
+  const [recommended, setRecommended] = useState<Song[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const [moreLikeArtist, setMoreLikeArtist] = useState("");
+  const [moreLike, setMoreLike] = useState<Song[]>([]);
+
+  // The last song played saved on the phone
   const { value: lastSongId } = useStoredState<string | null>(
     "lastSongId",
     null,
   );
 
-  const lastSong = SONGS.find((song) => song.id === lastSongId);
+  // "recco for today
+  useEffect(() => {
+    const load = async () => {
+      setLoading(true);
+      setError("");
+      try {
+        setRecommended(await getRecommendedSongs());
+      } catch (problem) {
+        setError("Could not load songs. Check your connection.");
+      } finally {
+        setLoading(false);
+      }
+    };
 
-  // albums  and singles by the same artist as the last song played
-  const moreLike = ALBUMS.filter((album) => album.artist === lastSong?.artist);
+    load();
+  }, []);
+
+  // "more like artist" load again whenever the last song played changes
+  useEffect(() => {
+    if (lastSongId === null) {
+      setMoreLikeArtist("");
+      setMoreLike([]);
+      return;
+    }
+
+    const load = async () => {
+      try {
+        const found = await getSongsByIds([lastSongId]);
+        if (found.length === 0) return;
+
+        const artist = found[0].artist_name;
+        setMoreLikeArtist(artist);
+        setMoreLike(await getSongsByArtist(artist));
+      } catch (problem) {
+        // If this row fails, Home still shows "Recommended for today"
+        setMoreLike([]);
+      }
+    };
+
+    load();
+  }, [lastSongId]);
+
+  if (loading) {
+    return (
+      <View style={styles.centre}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
+
+  if (error.length > 0) {
+    return (
+      <View style={styles.centre}>
+        <Text style={styles.error}>{error}</Text>
+      </View>
+    );
+  }
 
   return (
     <SafeAreaView edges={["top"]} style={styles.container}>
@@ -30,22 +102,23 @@ export default function HomeScreen() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.row}
         >
-          {ALBUMS.map((album) => (
+          {recommended.map((song) => (
             <SongCover
-              key={album.id}
-              type={album.type}
-              title={album.title}
-              artist={album.artist}
-              cover={album.cover}
+              key={song.id}
+              type="Song"
+              title={song.name}
+              artist={song.artist_name}
+              cover={{ uri: song.image }}
             />
           ))}
         </ScrollView>
 
-        {lastSong ? (
+        {/* Hidden until a song has been played */}
+        {moreLike.length > 0 ? (
           <>
             <SectionTitle
               eyebrow="More like"
-              title={lastSong.artist}
+              title={moreLikeArtist}
               showAvatar
             />
             <ScrollView
@@ -53,13 +126,13 @@ export default function HomeScreen() {
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.row}
             >
-              {moreLike.map((album) => (
+              {moreLike.map((song) => (
                 <SongCover
-                  key={album.id}
-                  type={album.type}
-                  title={album.title}
-                  artist={album.artist}
-                  cover={album.cover}
+                  key={song.id}
+                  type="Song"
+                  title={song.name}
+                  artist={song.artist_name}
+                  cover={{ uri: song.image }}
                 />
               ))}
             </ScrollView>
@@ -83,5 +156,15 @@ const styles = StyleSheet.create({
   row: {
     paddingHorizontal: spacing.lg,
     gap: spacing.md,
+  },
+  centre: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: colors.background,
+  },
+  error: {
+    color: colors.textPrimary,
+    fontSize: 16,
   },
 });
