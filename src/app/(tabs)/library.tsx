@@ -1,14 +1,22 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useMusic } from "../../context/MusicContext";
 import { supabase } from "../../lib/supabase";
+import { photoExists } from "../../photos";
 import { colors, spacing } from "../../theme/theme";
 
 export default function LibraryScreen() {
   const insets = useSafeAreaInsets();
-  const { playlists } = useMusic();
+  const { playlists, covers } = useMusic();
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -44,6 +52,14 @@ export default function LibraryScreen() {
                 })
               }
             >
+              {covers[p.id] && photoExists(covers[p.id]) ? (
+                <Image source={{ uri: covers[p.id] }} style={styles.thumb} />
+              ) : (
+                <View style={[styles.thumb, styles.defaultThumb]}>
+                  <Ionicons name="musical-note" size={24} color="#170E09" />
+                </View>
+              )}
+
               <View style={styles.copy}>
                 <Text style={styles.name}>{p.name}</Text>
                 <Text style={styles.meta}>
@@ -174,5 +190,15 @@ const styles = StyleSheet.create({
     color: "#170E09",
     fontWeight: "700",
     fontSize: 14,
+  },
+  thumb: {
+    width: 56,
+    height: 56,
+    borderRadius: 4,
+  },
+  defaultThumb: {
+    backgroundColor: colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });
