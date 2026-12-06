@@ -35,6 +35,10 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
   const { value: covers, save: saveCovers } = useStoredState<
     Record<string, string>
   >("covers", {});
+  //logs error messages
+  useEffect(() => {
+    if (message) console.log("Supabase message:", message);
+  }, [message]);
 
   //knows who signed in
   useEffect(() => {

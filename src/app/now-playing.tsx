@@ -1,8 +1,16 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useMusic } from "../context/MusicContext";
 import { usePlayer } from "../context/PlayerContext";
 import { colors, fonts, spacing } from "../theme/theme";
 
@@ -18,11 +26,21 @@ const formatTime = (seconds: number) => {
 
 export default function NowPlayingScreen() {
   const insets = useSafeAreaInsets();
-  const { song, playing, position, duration, togglePlay, next, previous, seekTo } =
-    usePlayer();
+  const {
+    song,
+    playing,
+    position,
+    duration,
+    togglePlay,
+    next,
+    previous,
+    seekTo,
+  } = usePlayer();
 
   const [barWidth, setBarWidth] = useState(0);
   const [dragRatio, setDragRatio] = useState<number | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const { playlists, isLiked, toggleLike, addSongToPlaylist } = useMusic();
 
   if (!song) {
     return (
@@ -63,13 +81,31 @@ export default function NowPlayingScreen() {
       <View style={styles.body}>
         <Image source={{ uri: song.image }} style={styles.cover} />
 
-        <View style={styles.details}>
-          <Text style={styles.title} numberOfLines={2}>
-            {song.name}
-          </Text>
-          <Text style={styles.artist} numberOfLines={1}>
-            {song.artist_name}
-          </Text>
+        <View style={styles.detailsRow}>
+          <View style={styles.details}>
+            <Text style={styles.title} numberOfLines={2}>
+              {song.name}
+            </Text>
+            <Text style={styles.artist} numberOfLines={1}>
+              {song.artist_name}
+            </Text>
+          </View>
+
+          <Pressable onPress={() => toggleLike(song.id)} hitSlop={spacing.md}>
+            <Ionicons
+              name={isLiked(song.id) ? "heart" : "heart-outline"}
+              size={28}
+              color={isLiked(song.id) ? colors.primary : colors.textPrimary}
+            />
+          </Pressable>
+
+          <Pressable onPress={() => setPickerOpen(true)} hitSlop={spacing.md}>
+            <Ionicons
+              name="add-circle-outline"
+              size={28}
+              color={colors.textPrimary}
+            />
+          </Pressable>
         </View>
 
         <View>
@@ -129,6 +165,51 @@ export default function NowPlayingScreen() {
           </Pressable>
         </View>
       </View>
+      {pickerOpen && (
+        <View style={styles.overlay}>
+          <Pressable
+            style={styles.backdrop}
+            onPress={() => setPickerOpen(false)}
+          />
+
+          <View
+            style={[
+              styles.sheet,
+              { paddingBottom: insets.bottom + spacing.lg },
+            ]}
+          >
+            <Text style={styles.sheetTitle}>Add to playlist</Text>
+
+            {playlists.length === 0 ? (
+              <Text style={styles.sheetEmpty}>
+                You have no playlists yet. Create one in the Create tab.
+              </Text>
+            ) : (
+              <ScrollView style={styles.sheetList}>
+                {playlists.map((playlist) => {
+                  const added = playlist.songIds.includes(song.id);
+
+                  return (
+                    <Pressable
+                      key={playlist.id}
+                      style={styles.sheetRow}
+                      disabled={added}
+                      onPress={() => addSongToPlaylist(playlist.id, song.id)}
+                    >
+                      <Text style={styles.sheetName}>{playlist.name}</Text>
+                      <Ionicons
+                        name={added ? "checkmark" : "add"}
+                        size={22}
+                        color={added ? colors.primary : colors.textPrimary}
+                      />
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            )}
+          </View>
+        </View>
+      )}
     </View>
   );
 }
@@ -154,7 +235,13 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     backgroundColor: "#8A4B2A",
   },
+  detailsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+  },
   details: {
+    flex: 1,
     gap: spacing.xs,
   },
   title: {
@@ -228,6 +315,53 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontSize: 13,
     textAlign: "center",
+    lineHeight: 19,
+  },
+  overlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: "flex-end",
+  },
+  backdrop: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "rgba(0,0,0,0.6)",
+  },
+  sheet: {
+    backgroundColor: "#2A1A12",
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    paddingTop: spacing.lg,
+    paddingHorizontal: spacing.xl,
+  },
+  sheetTitle: {
+    color: colors.textPrimary,
+    fontSize: fonts.size.md,
+    fontWeight: fonts.weight.bold,
+    marginBottom: spacing.md,
+  },
+  sheetList: {
+    maxHeight: 280,
+  },
+  sheetRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: spacing.md,
+  },
+  sheetName: {
+    color: colors.textPrimary,
+    fontSize: fonts.size.md,
+  },
+  sheetEmpty: {
+    color: colors.textSecondary,
+    fontSize: fonts.size.sm,
     lineHeight: 19,
   },
 });
