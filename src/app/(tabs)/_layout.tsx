@@ -2,14 +2,17 @@ import { Ionicons } from "@expo/vector-icons";
 import { router, Tabs } from "expo-router";
 import { BottomTabBar } from "expo-router/tabs";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePlayer } from "../../context/PlayerContext";
 import { colors, fonts, sizes, spacing } from "../../theme/theme";
 
 export default function TabsLayout() {
+  const insets = useSafeAreaInsets();
+
   return (
     <Tabs
       tabBar={(props) => (
-        <View>
+        <View style={styles.tabBarWrap}>
           <MiniPlayer />
           <BottomTabBar {...props} />
         </View>
@@ -26,6 +29,7 @@ export default function TabsLayout() {
           backgroundColor: colors.background,
           borderTopWidth: 0,
           paddingTop: spacing.sm,
+          height: 49 + spacing.sm + insets.bottom,
         },
       }}
     >
@@ -145,6 +149,9 @@ function MiniPlayer() {
 }
 
 const styles = StyleSheet.create({
+  tabBarWrap: {
+    backgroundColor: colors.background,
+  },
   mini: {
     flexDirection: "row",
     alignItems: "center",
