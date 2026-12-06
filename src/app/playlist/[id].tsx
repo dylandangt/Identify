@@ -13,6 +13,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import MiniPlayer from "../../components/MiniPlayer";
 import { useMusic } from "../../context/MusicContext";
 import { usePlayer } from "../../context/PlayerContext";
 import { getSongsByIds, Song } from "../../lib/jamendo";
@@ -326,6 +327,12 @@ export default function PlaylistScreen() {
           </View>
         </View>
       </Modal>
+
+      {current && (
+        <View style={{ paddingBottom: insets.bottom + spacing.sm }}>
+          <MiniPlayer />
+        </View>
+      )}
     </View>
   );
 }
