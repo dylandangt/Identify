@@ -29,6 +29,7 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
 
+  //logs error messages
   useEffect(() => {
     if (message) console.log("Supabase message:", message);
   }, [message]);
