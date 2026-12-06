@@ -16,17 +16,19 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useMusic } from "../../context/MusicContext";
 import { usePlayer } from "../../context/PlayerContext";
 import { getSongsByIds, Song } from "../../lib/jamendo";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useMusic } from "../../context/MusicContext";
 import { photoExists } from "../../photos";
 import { colors, spacing } from "../../theme/theme";
 
 export default function PlaylistScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { playlists, renamePlaylist, deletePlaylist, removeSongFromPlaylist, covers } =
-    useMusic();
+  const {
+    playlists,
+    renamePlaylist,
+    deletePlaylist,
+    removeSongFromPlaylist,
+    covers,
+  } = useMusic();
 
   const playlist = playlists.find((p) => p.id === id);
   const { song: current, playSong } = usePlayer();
