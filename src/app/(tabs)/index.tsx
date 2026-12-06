@@ -9,7 +9,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import SectionTitle from "../../components/SectionTitle";
 import SongCover from "../../components/SongCover";
-import useStoredState from "../../hooks/useStoredState";
+import { usePlayer } from "../../context/PlayerContext";
 import {
   getRecommendedSongs,
   getSongsByArtist,
@@ -27,10 +27,7 @@ export default function HomeScreen() {
   const [moreLike, setMoreLike] = useState<Song[]>([]);
 
   // The last song played saved on the phone
-  const { value: lastSongId } = useStoredState<string | null>(
-    "lastSongId",
-    null,
-  );
+  const { lastSongId, playSong } = usePlayer();
 
   // "recco for today
   useEffect(() => {
@@ -109,6 +106,7 @@ export default function HomeScreen() {
               title={song.name}
               artist={song.artist_name}
               cover={{ uri: song.image }}
+              onPress={() => playSong(song, recommended)}
             />
           ))}
         </ScrollView>
@@ -133,6 +131,7 @@ export default function HomeScreen() {
                   title={song.name}
                   artist={song.artist_name}
                   cover={{ uri: song.image }}
+                  onPress={() => playSong(song, moreLike)}
                 />
               ))}
             </ScrollView>
