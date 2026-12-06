@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useMusic } from "../../context/MusicContext";
+import { supabase } from "../../lib/supabase";
 import { colors, spacing } from "../../theme/theme";
 
 export default function LibraryScreen() {
@@ -14,7 +15,10 @@ export default function LibraryScreen() {
       <View style={styles.header}>
         <Text style={styles.heading}>Your Library</Text>
 
-        <Pressable style={styles.signout}>
+        <Pressable
+          style={styles.signout}
+          onPress={() => supabase.auth.signOut()}
+        >
           <Ionicons
             name="log-out-outline"
             size={14}

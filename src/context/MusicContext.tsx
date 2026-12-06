@@ -1,4 +1,7 @@
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
+import { supabase } from "../lib/supabase";
+
+//rewriting it to save the playlist and likes to supabase, checks the signed-in user and only show their music
 
 export type Playlist = {
   id: string;
@@ -8,26 +11,164 @@ export type Playlist = {
 
 type MusicContextType = {
   playlists: Playlist[];
-  addPlaylist: (name: string) => void;
+  likedIds: string[];
+  loading: ConstrainBooleanOrDOMString;
+  message: string;
+  addPlaylist: (name: string) => Promise<string>; //now returns the new playlists id
+  addSongToPlaylist: (playlistId: string, songId: string) => Promise<void>;
+  isLiked: (songId: string) => boolean;
+  toggleLike: (songId: string) => Promise<void>;
 };
 
 const MusicContext = createContext<MusicContextType | undefined>(undefined);
 
 export function MusicProvider({ children }: { children: React.ReactNode }) {
+  const [userId, setUserId] = useState<string | null>(null);
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
+  const [likedIds, setLikedIds] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState("");
 
-  const addPlaylist = (name: string) => {
-    const newPlaylist: Playlist = {
-      id: Date.now().toString(),
-      name: name,
-      songIds: [],
+  //knows who signed in
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUserId(session?.user.id ?? null);
+    });
+
+    return () => {
+      data.subscription.unsubscribe();
+    };
+  }, []);
+
+  //load the users playlist and likes whenever the signed in changes
+  useEffect(() => {
+    if (userId === null) {
+      setPlaylists([]);
+      setLikedIds([]);
+      setLoading(false);
+      return;
+    }
+
+    const load = async () => {
+      setLoading(true);
+      setMessage("");
+
+      const playListResult = await supabase
+        .from("playlists")
+        .select("id, name, playlist_songs(song_id)")
+        .order("created_at", { ascending: false });
+
+      if (playListResult.error) {
+        setMessage(playListResult.error.message);
+      } else {
+        setPlaylists(
+          playListResult.data.map((row) => ({
+            id: row.id,
+            name: row.name,
+            songIds: row.playlist_songs.map(
+              (song: { song_id: string }) => song.song_id,
+            ),
+          })),
+        );
+      }
+
+      const likedResult = await supabase
+        .from("liked_songs")
+        .select("song_id")
+        .order("liked_at", { ascending: false });
+
+      if (likedResult.error) {
+        setMessage(likedResult.error.message);
+      } else {
+        setLikedIds(likedResult.data.map((row) => row.song_id));
+      }
+
+      setLoading(false);
     };
 
-    setPlaylists((currentPlaylists) => [...currentPlaylists, newPlaylist]);
+    load();
+  }, [userId]);
+
+  const addPlaylist = async (name: string) => {
+    const { data, error } = await supabase
+      .from("playlists")
+      .insert({ name })
+      .select("id , name")
+      .single();
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    setPlaylists([{ id: data.id, name: data.name, songIds: [] }, ...playlists]);
+    return data.id;
+  };
+
+  //add to playlist
+  const addSongToPlaylist = async (playlistId: string, songId: string) => {
+    const playlist = playlists.find((p) => p.id === playlistId);
+    if (!playlist || playlist.songIds.includes(songId)) return;
+
+    const { error } = await supabase
+      .from("playlist_songs")
+      .insert({ playlist_id: playlistId, song_id: songId });
+
+    if (error) {
+      setMessage(error.message);
+      return;
+    }
+    const updated = playlists.map((p) => {
+      if (p.id === playlistId) {
+        return { ...p, songIds: [...p.songIds, songId] };
+      }
+      return p;
+    });
+
+    setPlaylists(updated);
+  };
+  const isLiked = (songId: string) => likedIds.includes(songId);
+
+  //liked button
+  const toggleLike = async (songId: string) => {
+    if (isLiked(songId)) {
+      const { error } = await supabase
+        .from("liked_songs")
+        .delete()
+        .eq("song_id", songId);
+
+      if (error) {
+        setMessage(error.message);
+        return;
+      }
+
+      setLikedIds(likedIds.filter((id) => id !== songId));
+    } else {
+      const { error } = await supabase
+        .from("liked_songs")
+        .insert({ song_id: songId });
+
+      if (error) {
+        setMessage(error.message);
+        return;
+      }
+
+      setLikedIds([songId, ...likedIds]);
+    }
   };
 
   return (
-    <MusicContext.Provider value={{ playlists, addPlaylist }}>
+    <MusicContext.Provider
+      value={{
+        playlists,
+        likedIds,
+        loading,
+        message,
+        addPlaylist,
+        addSongToPlaylist,
+        isLiked,
+        toggleLike,
+      }}
+    >
       {children}
     </MusicContext.Provider>
   );

@@ -13,14 +13,21 @@ export default function CreateScreen() {
   const [name, setName] = useState("");
   const [error, setError] = useState("");
 
-  const savePlaylist = () => {
+  const savePlaylist = async () => {
     if (!name.trim()) {
       setError("Enter a name for your playlist.");
       return;
     }
 
-    addPlaylist(name.trim());
-    router.replace("/(tabs)/library");
+    try {
+      await addPlaylist(name.trim());
+      setName("");
+      router.replace("/(tabs)/library");
+    } catch (problem) {
+      setError(
+        "Your playlist couldn't be saved. Check your connection and tap Save again.",
+      );
+    }
   };
 
   return (

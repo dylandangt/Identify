@@ -1,16 +1,35 @@
-import { StyleSheet, Text, View } from "react-native";
+import {
+  Image,
+  ImageSourcePropType,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { colors, fonts, radius, sizes, spacing } from "../theme/theme";
 
 type Props = {
   type: string; // "Single", "Album", "Playlist"
   title: string;
   artist: string;
+  cover?: ImageSourcePropType;
+  onPress?: () => void;
 };
 
-export default function SongCover({ type, title, artist }: Props) {
+export default function SongCover({
+  type,
+  title,
+  artist,
+  cover,
+  onPress,
+}: Props) {
   return (
-    <View style={styles.container}>
-      <View style={styles.art} />
+    <Pressable style={styles.container} onPress={onPress} disabled={!onPress}>
+      {cover ? (
+        <Image source={cover} style={styles.art} />
+      ) : (
+        <View style={styles.art} />
+      )}
       <Text style={styles.type} numberOfLines={1}>
         {type}
       </Text>
@@ -20,10 +39,9 @@ export default function SongCover({ type, title, artist }: Props) {
       <Text style={styles.artist} numberOfLines={1}>
         {artist}
       </Text>
-    </View>
+    </Pressable>
   );
 }
-
 const styles = StyleSheet.create({
   container: {
     width: sizes.cover,
