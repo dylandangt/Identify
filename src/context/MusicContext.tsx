@@ -16,6 +16,9 @@ type MusicContextType = {
   message: string;
   addPlaylist: (name: string) => Promise<string>; //now returns the new playlists id
   addSongToPlaylist: (playlistId: string, songId: string) => Promise<void>;
+  renamePlaylist: (playlistId: string, name: string) => Promise<void>;
+  deletePlaylist: (playlistId: string) => Promise<void>;
+  removeSongFromPlaylist: (playlistId: string, songId: string) => Promise<void>;
   isLiked: (songId: string) => boolean;
   toggleLike: (songId: string) => Promise<void>;
 };
@@ -130,6 +133,65 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
 
     setPlaylists(updated);
   };
+
+  const renamePlaylist = async (playlistId: string, name: string) => {
+    const trimmed = name.trim();
+    if (!trimmed) {
+      throw new Error("Playlist name can't be empty");
+    }
+
+    const { error } = await supabase
+      .from("playlists")
+      .update({ name: trimmed })
+      .eq("id", playlistId);
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    const updated = playlists.map((p) => {
+      if (p.id === playlistId) {
+        return { ...p, name: trimmed };
+      }
+      return p;
+    });
+
+    setPlaylists(updated);
+  };
+
+  const deletePlaylist = async (playlistId: string) => {
+    const { error } = await supabase
+      .from("playlists")
+      .delete()
+      .eq("id", playlistId);
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    setPlaylists(playlists.filter((p) => p.id !== playlistId));
+  };
+
+  const removeSongFromPlaylist = async (playlistId: string, songId: string) => {
+    const { error } = await supabase
+      .from("playlist_songs")
+      .delete()
+      .eq("playlist_id", playlistId)
+      .eq("song_id", songId);
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    const updated = playlists.map((p) => {
+      if (p.id === playlistId) {
+        return { ...p, songIds: p.songIds.filter((id) => id !== songId) };
+      }
+      return p;
+    });
+
+    setPlaylists(updated);
+  };
   const isLiked = (songId: string) => likedIds.includes(songId);
 
   //liked button
@@ -169,6 +231,9 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
         message,
         addPlaylist,
         addSongToPlaylist,
+        renamePlaylist,
+        deletePlaylist,
+        removeSongFromPlaylist,
         isLiked,
         toggleLike,
       }}
