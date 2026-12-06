@@ -1,3 +1,4 @@
+import useStoredState from "@/hooks/useStoredState";
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 
@@ -12,12 +13,14 @@ export type Playlist = {
 type MusicContextType = {
   playlists: Playlist[];
   likedIds: string[];
-  loading: ConstrainBooleanOrDOMString;
+  loading: boolean;
   message: string;
   addPlaylist: (name: string) => Promise<string>; //now returns the new playlists id
   addSongToPlaylist: (playlistId: string, songId: string) => Promise<void>;
   isLiked: (songId: string) => boolean;
   toggleLike: (songId: string) => Promise<void>;
+  covers: Record<string, string>;
+  setCover: (playlistId: string, uri: string) => Promise<void>;
 };
 
 const MusicContext = createContext<MusicContextType | undefined>(undefined);
@@ -28,6 +31,10 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
   const [likedIds, setLikedIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
+
+  const { value: covers, save: saveCovers } = useStoredState<
+    Record<string, string>
+  >("covers", {});
 
   //knows who signed in
   useEffect(() => {
@@ -156,6 +163,10 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const setCover = async (playlistId: string, uri: string) => {
+    await saveCovers({ ...covers, [playlistId]: uri });
+  };
+
   return (
     <MusicContext.Provider
       value={{
@@ -167,6 +178,8 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
         addSongToPlaylist,
         isLiked,
         toggleLike,
+        covers,
+        setCover,
       }}
     >
       {children}
