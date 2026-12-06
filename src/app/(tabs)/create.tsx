@@ -1,17 +1,73 @@
 import { Ionicons } from "@expo/vector-icons";
+import { CameraView, useCameraPermissions } from "expo-camera";
 import { router } from "expo-router";
-import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { useRef, useState } from "react";
+import {
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useMusic } from "../../context/MusicContext";
+import { keepPhoto } from "../../photos";
 import { colors, spacing } from "../../theme/theme";
+
+const CAMERA_OFF =
+  "Identify can't use the camera. You can allow the camera for Identify in your phone's settings.";
+const NO_CAMERA =
+  "The camera isn't available on this device. You can still save without a photo.";
 
 export default function CreateScreen() {
   const insets = useSafeAreaInsets();
-  const { addPlaylist } = useMusic();
+  const { addPlaylist, setCover } = useMusic();
+
+  const [, requestPermission] = useCameraPermissions();
+  const cameraRef = useRef<CameraView>(null);
+  const [shooting, setShooting] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const [name, setName] = useState("");
   const [error, setError] = useState("");
+  const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const [cameraMessage, setCameraMessage] = useState("");
+
+  const openCamera = async () => {
+    setCameraMessage("");
+
+    const answer = await requestPermission();
+    if (!answer.granted) {
+      setCameraMessage(CAMERA_OFF);
+      return;
+    }
+
+    setShooting(true);
+  };
+
+  const take = async () => {
+    if (!ready) return;
+
+    setBusy(true);
+    try {
+      const photo = await cameraRef.current?.takePictureAsync({ quality: 0.7 });
+      if (photo) {
+        const uri = await keepPhoto(photo.uri);
+        setPhotoUri(uri);
+      }
+    } finally {
+      setBusy(false);
+      setShooting(false);
+      setReady(false);
+    }
+  };
+
+  const closeCamera = () => {
+    setShooting(false);
+    setReady(false);
+  };
 
   const savePlaylist = async () => {
     if (!name.trim()) {
@@ -20,15 +76,55 @@ export default function CreateScreen() {
     }
 
     try {
-      await addPlaylist(name.trim());
+      const id = await addPlaylist(name.trim());
+      if (photoUri) {
+        await setCover(id, photoUri);
+      }
       setName("");
+      setPhotoUri(null);
+      setCameraMessage("");
       router.replace("/(tabs)/library");
     } catch (problem) {
-      setError(
-        "Your playlist couldn't be saved. Check your connection and tap Save again.",
-      );
+      setError("Your playlist couldn't be saved. Please try again");
     }
   };
+
+  if (shooting) {
+    return (
+      <View style={[styles.cameraScreen, { paddingTop: insets.top }]}>
+        <CameraView
+          ref={cameraRef}
+          style={styles.camera}
+          facing="back"
+          onCameraReady={() => setReady(true)}
+          onMountError={() => {
+            closeCamera();
+            setCameraMessage(NO_CAMERA);
+          }}
+        />
+
+        <View style={styles.cameraRow}>
+          <Pressable style={styles.ghostButton} onPress={closeCamera}>
+            <Text style={styles.ghostText}>Cancel</Text>
+          </Pressable>
+
+          <Pressable
+            style={[
+              styles.saveButton,
+              styles.grow,
+              (!ready || busy) && styles.buttonOff,
+            ]}
+            disabled={!ready || busy}
+            onPress={take}
+          >
+            <Text style={styles.saveButtonText}>
+              {busy ? "Saving…" : "Take the photo"}
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -36,10 +132,35 @@ export default function CreateScreen() {
         <Text style={styles.heading}>New Playlist</Text>
 
         <View style={styles.coverContainer}>
-          <View style={styles.cover}>
-            <Ionicons name="musical-note" size={52} color="#170E09" />
-          </View>
+          {photoUri ? (
+            <Image source={{ uri: photoUri }} style={styles.cover} />
+          ) : (
+            <View style={styles.cover}>
+              <Ionicons name="musical-note" size={52} color="#170E09" />
+            </View>
+          )}
         </View>
+        <Pressable style={styles.photoButton} onPress={openCamera}>
+          <Ionicons
+            name="camera-outline"
+            size={18}
+            color={colors.textPrimary}
+          />
+          <Text style={styles.photoButtonText}>
+            {photoUri ? "Retake Photo" : "Take Cover Photo"}
+          </Text>
+        </Pressable>
+
+        {cameraMessage ? (
+          <View style={styles.note}>
+            <Ionicons
+              name="information-circle-outline"
+              size={18}
+              color={colors.textSecondary}
+            />
+            <Text style={styles.noteText}>{cameraMessage}</Text>
+          </View>
+        ) : null}
 
         <Text style={styles.label}>Playlist name</Text>
 
@@ -126,5 +247,66 @@ const styles = StyleSheet.create({
     color: "#170E09",
     fontSize: 14,
     fontWeight: "700",
+  },
+  cameraScreen: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  camera: {
+    flex: 1,
+  },
+  cameraRow: {
+    flexDirection: "row",
+    gap: spacing.md,
+    padding: spacing.lg,
+  },
+  ghostButton: {
+    borderWidth: 1.5,
+    borderColor: "#6B4A38",
+    borderRadius: 28,
+    paddingHorizontal: 20,
+    justifyContent: "center",
+  },
+  ghostText: {
+    color: colors.textPrimary,
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  grow: {
+    flex: 1,
+  },
+  buttonOff: {
+    opacity: 0.5,
+  },
+  photoButton: {
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    borderWidth: 1.5,
+    borderColor: "#6B4A38",
+    borderRadius: 28,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    marginBottom: 18,
+  },
+  photoButtonText: {
+    color: colors.textPrimary,
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  note: {
+    flexDirection: "row",
+    gap: spacing.sm,
+    backgroundColor: "#2A1A12",
+    borderRadius: 12,
+    padding: spacing.md,
+    marginBottom: 18,
+  },
+  noteText: {
+    flex: 1,
+    color: colors.textPrimary,
+    fontSize: 13,
+    lineHeight: 19,
   },
 });

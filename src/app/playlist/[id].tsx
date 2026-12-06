@@ -1,14 +1,15 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useMusic } from "../../context/MusicContext";
+import { photoExists } from "../../photos";
 import { colors, spacing } from "../../theme/theme";
 
 export default function PlaylistScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { playlists } = useMusic();
+  const { playlists, covers } = useMusic();
 
   const playlist = playlists.find((p) => p.id === id);
 
@@ -33,9 +34,13 @@ export default function PlaylistScreen() {
       </Pressable>
 
       <View style={styles.playlistInfo}>
-        <View style={styles.cover}>
-          <Ionicons name="musical-note" size={42} color="#170E09" />
-        </View>
+        {covers[playlist.id] && photoExists(covers[playlist.id]) ? (
+          <Image source={{ uri: covers[playlist.id] }} style={styles.cover} />
+        ) : (
+          <View style={styles.cover}>
+            <Ionicons name="musical-note" size={42} color="#170E09" />
+          </View>
+        )}
 
         <View style={styles.details}>
           <Text style={styles.type}>Playlist</Text>
