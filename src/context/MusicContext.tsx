@@ -29,6 +29,10 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
 
+  useEffect(() => {
+    if (message) console.log("Supabase message:", message);
+  }, [message]);
+
   //knows who signed in
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
