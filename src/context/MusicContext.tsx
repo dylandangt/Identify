@@ -1,3 +1,4 @@
+import useStoredState from "@/hooks/useStoredState";
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 
@@ -12,12 +13,17 @@ export type Playlist = {
 type MusicContextType = {
   playlists: Playlist[];
   likedIds: string[];
-  loading: ConstrainBooleanOrDOMString;
+  loading: boolean;
   message: string;
   addPlaylist: (name: string) => Promise<string>; //now returns the new playlists id
   addSongToPlaylist: (playlistId: string, songId: string) => Promise<void>;
+  renamePlaylist: (playlistId: string, name: string) => Promise<void>;
+  deletePlaylist: (playlistId: string) => Promise<void>;
+  removeSongFromPlaylist: (playlistId: string, songId: string) => Promise<void>;
   isLiked: (songId: string) => boolean;
   toggleLike: (songId: string) => Promise<void>;
+  covers: Record<string, string>;
+  setCover: (playlistId: string, uri: string) => Promise<void>;
 };
 
 const MusicContext = createContext<MusicContextType | undefined>(undefined);
@@ -28,6 +34,14 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
   const [likedIds, setLikedIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
+
+  const { value: covers, save: saveCovers } = useStoredState<
+    Record<string, string>
+  >("covers", {});
+  //logs error messages
+  useEffect(() => {
+    if (message) console.log("Supabase message:", message);
+  }, [message]);
 
   //knows who signed in
   useEffect(() => {
@@ -126,6 +140,65 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
 
     setPlaylists(updated);
   };
+
+  const renamePlaylist = async (playlistId: string, name: string) => {
+    const trimmed = name.trim();
+    if (!trimmed) {
+      throw new Error("Playlist name can't be empty");
+    }
+
+    const { error } = await supabase
+      .from("playlists")
+      .update({ name: trimmed })
+      .eq("id", playlistId);
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    const updated = playlists.map((p) => {
+      if (p.id === playlistId) {
+        return { ...p, name: trimmed };
+      }
+      return p;
+    });
+
+    setPlaylists(updated);
+  };
+
+  const deletePlaylist = async (playlistId: string) => {
+    const { error } = await supabase
+      .from("playlists")
+      .delete()
+      .eq("id", playlistId);
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    setPlaylists(playlists.filter((p) => p.id !== playlistId));
+  };
+
+  const removeSongFromPlaylist = async (playlistId: string, songId: string) => {
+    const { error } = await supabase
+      .from("playlist_songs")
+      .delete()
+      .eq("playlist_id", playlistId)
+      .eq("song_id", songId);
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    const updated = playlists.map((p) => {
+      if (p.id === playlistId) {
+        return { ...p, songIds: p.songIds.filter((id) => id !== songId) };
+      }
+      return p;
+    });
+
+    setPlaylists(updated);
+  };
   const isLiked = (songId: string) => likedIds.includes(songId);
 
   //liked button
@@ -156,6 +229,10 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const setCover = async (playlistId: string, uri: string) => {
+    await saveCovers({ ...covers, [playlistId]: uri });
+  };
+
   return (
     <MusicContext.Provider
       value={{
@@ -165,8 +242,13 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
         message,
         addPlaylist,
         addSongToPlaylist,
+        renamePlaylist,
+        deletePlaylist,
+        removeSongFromPlaylist,
         isLiked,
         toggleLike,
+        covers,
+        setCover,
       }}
     >
       {children}

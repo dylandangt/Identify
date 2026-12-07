@@ -3,6 +3,7 @@ export const colors = {
   primary: "#E4600F",
   textPrimary: "#FFFFFF",
   textSecondary: "#B8A89E",
+  warning: "#E5484D",
 };
 
 export const fonts = {
