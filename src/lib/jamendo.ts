@@ -46,7 +46,11 @@ export const getSongsByArtist = (artist: string) =>
 
 // search and songs that matches
 export const searchSongs = (text: string) =>
-  getTracks("&namesearch=" + encodeURIComponent(text) + "&limit=20");
+  getTracks(
+    "&namesearch=" +
+      encodeURIComponent(text) +
+      "&order=popularity_total&limit=20",
+  );
 
 // Liked and Playlist Detail:
 export const getSongsByIds = async (ids: string[]): Promise<Song[]> => {
