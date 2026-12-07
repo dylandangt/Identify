@@ -24,6 +24,60 @@ const formatTime = (seconds: number) => {
   return minutes + ":" + String(rest).padStart(2, "0");
 };
 
+function VolumeBar({
+  value,
+  onPreview,
+  onCommit,
+}: {
+  value: number;
+  onPreview: (value: number) => void;
+  onCommit: (value: number) => void;
+}) {
+  const [width, setWidth] = useState(0);
+  const [drag, setDrag] = useState<number | null>(null);
+
+  const ratioAt = (x: number) => {
+    if (width <= 0) return 0;
+    return Math.min(Math.max(x / width, 0), 1);
+  };
+
+  const shown = drag ?? value;
+
+  return (
+    <View style={styles.volumeRow}>
+      <Ionicons name="volume-low" size={20} color={colors.textSecondary} />
+
+      <View
+        style={styles.volumeBar}
+        onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+        onStartShouldSetResponder={() => true}
+        onResponderGrant={(event) => {
+          const ratio = ratioAt(event.nativeEvent.locationX);
+          setDrag(ratio);
+          onPreview(ratio);
+        }}
+        onResponderMove={(event) => {
+          const ratio = ratioAt(event.nativeEvent.locationX);
+          setDrag(ratio);
+          onPreview(ratio);
+        }}
+        onResponderRelease={(event) => {
+          onCommit(ratioAt(event.nativeEvent.locationX));
+          setDrag(null);
+        }}
+        onResponderTerminate={() => setDrag(null)}
+      >
+        <View style={styles.track}>
+          <View style={[styles.fill, { width: `${shown * 100}%` }]} />
+        </View>
+        <View style={[styles.thumb, { left: shown * width - THUMB / 2 }]} />
+      </View>
+
+      <Ionicons name="volume-high" size={20} color={colors.textSecondary} />
+    </View>
+  );
+}
+
 export default function NowPlayingScreen() {
   const insets = useSafeAreaInsets();
   const {
@@ -31,10 +85,17 @@ export default function NowPlayingScreen() {
     playing,
     position,
     duration,
+    volume,
+    shuffle,
+    repeat,
     togglePlay,
     next,
     previous,
     seekTo,
+    previewVolume,
+    setVolume,
+    toggleShuffle,
+    cycleRepeat,
   } = usePlayer();
 
   const [barWidth, setBarWidth] = useState(0);
@@ -140,6 +201,13 @@ export default function NowPlayingScreen() {
         </View>
 
         <View style={styles.controls}>
+          <Pressable onPress={toggleShuffle} hitSlop={spacing.md}>
+            <Ionicons
+              name="shuffle"
+              size={24}
+              color={shuffle ? colors.primary : colors.textSecondary}
+            />
+          </Pressable>
           <Pressable onPress={previous} hitSlop={spacing.md}>
             <Ionicons
               name="play-skip-back"
@@ -163,7 +231,22 @@ export default function NowPlayingScreen() {
               color={colors.textPrimary}
             />
           </Pressable>
+
+          <Pressable onPress={cycleRepeat} hitSlop={spacing.md}>
+            <Ionicons
+              name="repeat"
+              size={24}
+              color={repeat === "off" ? colors.textSecondary : colors.primary}
+            />
+            {repeat === "one" && <Text style={styles.repeatBadge}>1</Text>}
+          </Pressable>
         </View>
+
+        <VolumeBar
+          value={volume}
+          onPreview={previewVolume}
+          onCommit={setVolume}
+        />
       </View>
       {pickerOpen && (
         <View style={styles.overlay}>
@@ -230,7 +313,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
   },
   cover: {
-    width: "100%",
+    width: "85%",
+    alignSelf: "center",
     aspectRatio: 1,
     borderRadius: 6,
     backgroundColor: "#8A4B2A",
@@ -288,7 +372,27 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: spacing.xl,
+    gap: spacing.lg,
+  },
+  repeatBadge: {
+    position: "absolute",
+    top: 7,
+    left: 0,
+    right: 0,
+    textAlign: "center",
+    color: colors.primary,
+    fontSize: 9,
+    fontWeight: "700",
+  },
+  volumeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+  },
+  volumeBar: {
+    flex: 1,
+    height: 28,
+    justifyContent: "center",
   },
   playButton: {
     width: 68,

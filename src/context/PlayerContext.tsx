@@ -3,9 +3,17 @@ import {
   useAudioPlayer,
   useAudioPlayerStatus,
 } from "expo-audio";
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import useStoredState from "../hooks/useStoredState";
 import { Song } from "../lib/jamendo";
+
+export type RepeatMode = "off" | "all" | "one";
 
 type PlayerContextType = {
   song: Song | null;
@@ -13,11 +21,18 @@ type PlayerContextType = {
   position: number;
   duration: number;
   lastSongId: string | null;
+  volume: number;
+  shuffle: boolean;
+  repeat: RepeatMode;
   playSong: (song: Song, queue?: Song[]) => void;
   togglePlay: () => void;
   next: () => void;
   previous: () => void;
   seekTo: (seconds: number) => void;
+  previewVolume: (value: number) => void;
+  setVolume: (value: number) => void;
+  toggleShuffle: () => void;
+  cycleRepeat: () => void;
 };
 
 const PlayerContext = createContext<PlayerContextType | undefined>(undefined);
@@ -28,10 +43,23 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
   const [queue, setQueue] = useState<Song[]>([]);
   const [index, setIndex] = useState(0);
+  const history = useRef<number[]>([]);
 
   const { value: lastSongId, save: saveLastSongId } = useStoredState<
     string | null
   >("lastSongId", null);
+  const { value: volume, save: saveVolume } = useStoredState<number>(
+    "volume",
+    1,
+  );
+  const { value: shuffle, save: saveShuffle } = useStoredState<boolean>(
+    "shuffle",
+    false,
+  );
+  const { value: repeat, save: saveRepeat } = useStoredState<RepeatMode>(
+    "repeat",
+    "off",
+  );
 
   const song = queue[index] ?? null;
   const duration =
@@ -41,14 +69,26 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     setAudioModeAsync({ playsInSilentMode: true });
   }, []);
 
+  useEffect(() => {
+    player.volume = volume;
+  }, [volume]);
+
   const startSong = (target: Song) => {
     player.replace(target.audio);
+    player.volume = volume;
     player.play();
     saveLastSongId(target.id);
   };
 
+  const goTo = (nextIndex: number) => {
+    setIndex(nextIndex);
+    startSong(queue[nextIndex]);
+  };
+
   const playSong = (target: Song, list: Song[] = [target]) => {
     const position = list.findIndex((item) => item.id === target.id);
+
+    history.current = [];
 
     if (position === -1) {
       setQueue([target]);
@@ -77,32 +117,91 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   };
 
   const next = () => {
-    if (index + 1 >= queue.length) return;
+    if (queue.length === 0) return;
 
-    setIndex(index + 1);
-    startSong(queue[index + 1]);
+    if (shuffle && queue.length > 1) {
+      let pick = index;
+
+      while (pick === index) {
+        pick = Math.floor(Math.random() * queue.length);
+      }
+
+      history.current.push(index);
+      goTo(pick);
+      return;
+    }
+
+    if (index + 1 < queue.length) {
+      goTo(index + 1);
+    } else if (repeat === "all") {
+      goTo(0);
+    }
   };
 
   const previous = () => {
     if (!song) return;
 
-    if (index === 0 || status.currentTime > 3) {
+    if (status.currentTime > 3) {
       player.seekTo(0);
       return;
     }
 
-    setIndex(index - 1);
-    startSong(queue[index - 1]);
+    if (shuffle) {
+      const last = history.current.pop();
+
+      if (last !== undefined) {
+        goTo(last);
+        return;
+      }
+    }
+
+    if (index > 0) {
+      goTo(index - 1);
+    } else if (repeat === "all" && queue.length > 1) {
+      goTo(queue.length - 1);
+    } else {
+      player.seekTo(0);
+    }
   };
 
   const seekTo = (seconds: number) => {
     player.seekTo(seconds);
   };
 
-  useEffect(() => {
-    if (status.didJustFinish) {
-      next();
+  const previewVolume = (value: number) => {
+    player.volume = value;
+  };
+
+  const setVolume = (value: number) => {
+    player.volume = value;
+    saveVolume(value);
+  };
+
+  const toggleShuffle = () => {
+    history.current = [];
+    saveShuffle(!shuffle);
+  };
+
+  const cycleRepeat = () => {
+    if (repeat === "off") {
+      saveRepeat("all");
+    } else if (repeat === "all") {
+      saveRepeat("one");
+    } else {
+      saveRepeat("off");
     }
+  };
+
+  useEffect(() => {
+    if (!status.didJustFinish) return;
+
+    if (repeat === "one") {
+      player.seekTo(0);
+      player.play();
+      return;
+    }
+
+    next();
   }, [status.didJustFinish]);
 
   return (
@@ -113,11 +212,18 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         position: status.currentTime,
         duration,
         lastSongId,
+        volume,
+        shuffle,
+        repeat,
         playSong,
         togglePlay,
         next,
         previous,
         seekTo,
+        previewVolume,
+        setVolume,
+        toggleShuffle,
+        cycleRepeat,
       }}
     >
       {children}
