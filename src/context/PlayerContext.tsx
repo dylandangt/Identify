@@ -12,6 +12,7 @@ import React, {
 } from "react";
 import useStoredState from "../hooks/useStoredState";
 import { Song } from "../lib/jamendo";
+import { supabase } from "../lib/supabase";
 
 export type RepeatMode = "off" | "all" | "one";
 
@@ -67,6 +68,19 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setAudioModeAsync({ playsInSilentMode: true });
+  }, []);
+
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") {
+        player.pause();
+        player.replace(null);
+        setQueue([]);
+        setIndex(0);
+      }
+    });
+
+    return () => data.subscription.unsubscribe();
   }, []);
 
   useEffect(() => {
