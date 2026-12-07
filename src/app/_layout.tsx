@@ -10,23 +10,6 @@ export default function RootLayout() {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Dylan's test sign-in, kept for testing without the Sign In screen.
-  // useEffect(() => {
-  //   const signInForTesting = async () => {
-  //     const { data } = await supabase.auth.getSession();
-  //     if (data.session) return;
-
-  //     const { error } = await supabase.auth.signInWithPassword({
-  //       email: process.env.EXPO_PUBLIC_TEST_EMAIL ?? "",
-  //       password: process.env.EXPO_PUBLIC_TEST_PASSWORD ?? "",
-  //     });
-
-  //     if (error) console.log("Test sign-in failed:", error.message);
-  //   };
-
-  //   signInForTesting();
-  // }, []);
-
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
